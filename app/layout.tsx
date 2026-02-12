@@ -10,6 +10,7 @@ const notoSerifJP = Noto_Serif_JP({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://meeeeeeen.vercel.app"),
   title: "meeeeeeen - 世界の麺が止まらない",
   description:
     "ラーメン、パスタ、フォー、うどん…世界中の麺動画が無限に流れ続ける",
@@ -18,6 +19,13 @@ export const metadata: Metadata = {
     description:
       "ラーメン、パスタ、フォー、うどん…世界中の麺動画が無限に流れ続ける",
     type: "website",
+    siteName: "meeeeeeen",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "meeeeeeen - 世界の麺が止まらない",
+    description:
+      "ラーメン、パスタ、フォー、うどん…世界中の麺動画が無限に流れ続ける",
   },
 };
 
