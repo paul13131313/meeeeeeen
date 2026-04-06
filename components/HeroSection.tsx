@@ -6,12 +6,18 @@ export default function HeroSection() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/hero")
+    const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+    fetch(`${BASE_PATH}/data.json`)
       .then((r) => r.json())
-      .then((data) => {
-        if (data.url) setPhotoUrl(data.url);
+      .then((data: { heroPhotos?: string[] }) => {
+        if (data.heroPhotos && data.heroPhotos.length > 0) {
+          const idx = Math.floor(Math.random() * data.heroPhotos.length);
+          setPhotoUrl(data.heroPhotos[idx]);
+        }
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error("Failed to fetch hero data:", err);
+      });
   }, []);
 
   return (

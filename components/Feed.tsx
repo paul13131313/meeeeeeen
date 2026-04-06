@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import VideoCard from "./VideoCard";
 import NoodleLoader from "./NoodleLoader";
 import HeroSection from "./HeroSection";
 import type { Video } from "@/lib/types";
 
-// Oriental dark palette: black-red to deep black with gold/red accents
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const PAGE_SIZE = 10;
+
 const PALETTES = [
   { bg: "#1a0a0a" },
   { bg: "#0d0a05" },
@@ -19,53 +21,44 @@ const PALETTES = [
 ];
 
 export default function Feed() {
-  const [videos, setVideos] = useState<Video[]>([]);
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+  const [allVideos, setAllVideos] = useState<Video[]>([]);
+  const [displayCount, setDisplayCount] = useState(3);
+  const [loading, setLoading] = useState(true);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const initialLoadDone = useRef(false);
+  const dataLoaded = useRef(false);
 
-  // Random seed per session
-  const seed = useMemo(() => Math.floor(Math.random() * 100000), []);
-
-  const fetchVideos = useCallback(async (pageNum: number, perPage: number = 10) => {
-    if (loading) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/videos?page=${pageNum}&seed=${seed}&per_page=${perPage}`);
-      const data = await res.json();
-      if (data.videos.length === 0) {
-        setHasMore(false);
-      } else {
-        setVideos((prev) => [...prev, ...data.videos]);
-        setPage(pageNum + 1);
-      }
-    } catch (err) {
-      console.error("Failed to fetch videos:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [loading, seed]);
-
-  // Initial load — fetch small batch first for fast display
   useEffect(() => {
-    if (!initialLoadDone.current) {
-      initialLoadDone.current = true;
-      fetchVideos(1, 3);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (dataLoaded.current) return;
+    dataLoaded.current = true;
+    fetch(`${BASE_PATH}/data.json`)
+      .then((res) => res.json())
+      .then((data: { videos: Video[] }) => {
+        setAllVideos(data.videos);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch data.json:", err);
+        setLoading(false);
+      });
   }, []);
 
-  // Infinite scroll
+  const videos = allVideos.slice(0, displayCount);
+  const hasMore = displayCount < allVideos.length;
+
+  const loadMore = useCallback(() => {
+    if (hasMore) {
+      setDisplayCount((prev) => Math.min(prev + PAGE_SIZE, allVideos.length));
+    }
+  }, [hasMore, allVideos.length]);
+
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && hasMore && !loading) {
-          fetchVideos(page);
+        if (entry.isIntersecting && hasMore) {
+          loadMore();
         }
       },
       { rootMargin: "600px" }
@@ -73,7 +66,7 @@ export default function Feed() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [page, hasMore, loading, fetchVideos]);
+  }, [hasMore, loadMore]);
 
   return (
     <div>
